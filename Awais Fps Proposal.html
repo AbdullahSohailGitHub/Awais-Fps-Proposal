@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Muhammad Awais — FPS UI Designer Proposal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black:      #060608;
+      --dark:       #0C0E14;
+      --panel:      #111420;
+      --border:     #1C2035;
+      --green:      #39FF14;
+      --green-dim:  #1A5C0A;
+      --red:        #FF3131;
+      --amber:      #FFB347;
+      --white:      #DDE3EC;
+      --muted:      #5A6278;
+      --d: 'Orbitron', monospace;
+      --b: 'Rajdhani', sans-serif;
+      --m: 'Share Tech Mono', monospace;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: var(--b);
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    /* Scanlines */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px, transparent 3px,
+        rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 4px
+      );
+      pointer-events: none;
+      z-index: 9000;
+    }
+
+    /* ── CANVAS ── */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    #hud-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .hud-corner {
+      position: absolute;
+      width: 55px; height: 55px;
+      z-index: 3;
+    }
+    .hud-corner.tl { top: 24px; left: 24px; border-top: 2px solid var(--green); border-left: 2px solid var(--green); }
+    .hud-corner.tr { top: 24px; right: 24px; border-top: 2px solid var(--green); border-right: 2px solid var(--green); }
+    .hud-corner.bl { bottom: 24px; left: 24px; border-bottom: 2px solid var(--green); border-left: 2px solid var(--green); }
+    .hud-corner.br { bottom: 24px; right: 24px; border-bottom: 2px solid var(--green); border-right: 2px solid var(--green); }
+
+    .hero-content {
+      position: relative;
+      z-index: 4;
+      text-align: center;
+      padding: 2rem;
+      max-width: 900px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--m);
+      font-size: 0.65rem;
+      letter-spacing: 0.45em;
+      text-transform: uppercase;
+      color: var(--green);
+      border: 1px solid var(--green-dim);
+      padding: 0.4em 1.2em;
+      margin-bottom: 1.8rem;
+    }
+    .badge::before { content: '[ '; }
+    .badge::after  { content: ' ]'; }
+
+    .hero-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(2.8rem, 8vw, 6rem);
+      font-weight: 900;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--white);
+      margin-bottom: 1rem;
+    }
+    .hero-title .g  { color: var(--green); }
+    .hero-title .r  { color: var(--red); }
+
+    /* Glitch */
+    .glitch { position: relative; display: inline-block; }
+    .glitch::before, .glitch::after {
+      content: attr(data-t);
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+    }
+    .glitch::before {
+      color: var(--red);
+      clip-path: polygon(0 0,100% 0,100% 33%,0 33%);
+      animation: g1 4s infinite;
+    }
+    .glitch::after {
+      color: var(--green);
+      clip-path: polygon(0 66%,100% 66%,100% 100%,0 100%);
+      animation: g2 4s infinite;
+    }
+    @keyframes g1 {
+      0%,88%,100%{transform:translate(0);opacity:0}
+      90%{transform:translate(-4px,1px);opacity:.9}
+      92%{transform:translate(3px,-1px);opacity:.9}
+      94%{transform:translate(-2px,2px);opacity:.9}
+    }
+    @keyframes g2 {
+      0%,88%,100%{transform:translate(0);opacity:0}
+      91%{transform:translate(4px,-1px);opacity:.9}
+      93%{transform:translate(-3px,1px);opacity:.9}
+      95%{transform:translate(2px,-2px);opacity:.9}
+    }
+
+    .hero-sub {
+      font-family: var(--m);
+      font-size: 0.85rem;
+      color: var(--amber);
+      letter-spacing: 0.12em;
+      min-height: 1.5em;
+      margin-bottom: 2.8rem;
+    }
+
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 3.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 3rem;
+    }
+    .stat { text-align: center; }
+    .stat-n {
+      font-family: 'Orbitron', monospace;
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: var(--green);
+      display: block;
+      line-height: 1;
+    }
+    .stat-l {
+      font-family: var(--m);
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 0.3rem;
+    }
+
+    .cta-hero {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem 2.5rem;
+      border: 1px solid var(--green);
+      color: var(--green);
+      font-family: 'Orbitron', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: color .3s;
+    }
+    .cta-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--green);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .35s;
+    }
+    .cta-hero:hover::before { transform: scaleX(1); }
+    .cta-hero:hover { color: var(--black); }
+    .cta-hero span { position: relative; }
+    .cta-hero .dot {
+      width: 14px; height: 14px;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .cta-hero .dot::after {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 5px; height: 5px;
+      background: currentColor;
+      border-radius: 50%;
+    }
+
+    /* ── SECTIONS ── */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 6rem 2rem;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    .eye {
+      font-family: var(--m);
+      font-size: 0.68rem;
+      letter-spacing: 0.4em;
+      color: var(--green);
+      text-transform: uppercase;
+      margin-bottom: .6rem;
+    }
+    .sec-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+    }
+    .divider {
+      width: 56px; height: 2px;
+      background: var(--green);
+      margin-bottom: 3rem;
+    }
+
+    /* ── REVEAL ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity .7s, transform .7s;
+    }
+    .reveal.on { opacity: 1; transform: none; }
+
+    /* ── TILT CARDS ── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    .tcard {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 2rem;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: box-shadow .35s;
+    }
+    .tcard::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--green), transparent);
+      opacity: 0;
+      transition: opacity .35s;
+    }
+    .tcard:hover::before { opacity: 1; }
+    .tcard:hover { box-shadow: 0 24px 60px rgba(57,255,20,.08); }
+    .tcard-label {
+      font-family: var(--m);
+      font-size: 0.68rem;
+      letter-spacing: .35em;
+      color: var(--green);
+      text-transform: uppercase;
+      margin-bottom: .75rem;
+    }
+    .tcard p { color: var(--muted); font-size: .95rem; line-height: 1.75; }
+
+    /* ── PORTFOLIO ── */
+    .pgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+    }
+    .pcard {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: all .4s;
+    }
+    .pcard:hover {
+      border-color: var(--green);
+      box-shadow: 0 0 40px rgba(57,255,20,.12);
+      transform: translateY(-8px);
+    }
+    .pthumb {
+      width: 100%;
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--dark);
+      position: relative;
+      overflow: hidden;
+    }
+    .pthumb .live-tag {
+      position: absolute;
+      top: 12px; left: 14px;
+      font-family: var(--m);
+      font-size: .6rem;
+      color: var(--green);
+      letter-spacing: .25em;
+      animation: blink 1.4s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .ring {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .ring::before {
+      content: '';
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      opacity: .25;
+      animation: pulse-r 2s infinite;
+    }
+    @keyframes pulse-r {
+      0%,100%{transform:scale(1);opacity:.25}
+      50%{transform:scale(1.12);opacity:.08}
+    }
+    .ring svg { width: 44px; height: 44px; }
+
+    .pbody { padding: 1.5rem; }
+    .gtag {
+      font-family: var(--m);
+      font-size: .62rem;
+      color: var(--amber);
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      margin-bottom: .4rem;
+    }
+    .gtitle {
+      font-family: 'Orbitron', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: .7rem;
+    }
+    .gdesc { font-size: .9rem; color: var(--muted); line-height: 1.65; margin-bottom: 1.2rem; }
+    .glink {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      font-family: var(--m);
+      font-size: .68rem;
+      color: var(--green);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border-bottom: 1px solid var(--green-dim);
+      padding-bottom: 2px;
+      transition: border-color .2s;
+    }
+    .glink:hover { border-color: var(--green); }
+
+    /* ── LOADOUT ── */
+    .loadout-wrap {
+      border: 1px solid var(--border);
+      background: var(--dark);
+      padding: 3rem;
+      position: relative;
+    }
+    .loadout-wrap::before {
+      content: 'MISSION LOADOUT';
+      position: absolute;
+      top: -.75em; left: 2rem;
+      background: var(--dark);
+      padding: 0 1rem;
+      font-family: var(--m);
+      font-size: .62rem;
+      letter-spacing: .4em;
+      color: var(--green);
+    }
+    .litems {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.5rem;
+    }
+    .litem {
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      background: var(--black);
+      position: relative;
+    }
+    .litem.primary { border-color: var(--green); }
+    .litem.primary::after {
+      content: 'PRIMARY';
+      position: absolute;
+      top: -.6em; right: 1rem;
+      background: var(--green);
+      color: var(--black);
+      font-family: var(--m);
+      font-size: .58rem;
+      letter-spacing: .3em;
+      padding: .1em .5em;
+    }
+    .lico { font-size: 1.8rem; margin-bottom: .8rem; display: block; }
+    .lname {
+      font-family: var(--m);
+      font-size: .68rem;
+      letter-spacing: .3em;
+      color: var(--green);
+      text-transform: uppercase;
+      margin-bottom: .75rem;
+    }
+    .llist { list-style: none; }
+    .llist li {
+      font-size: .88rem;
+      color: var(--muted);
+      padding: .3rem 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: .5rem;
+    }
+    .llist li::before { content: '▸'; color: var(--green); font-size: .65rem; margin-top: 4px; flex-shrink: 0; }
+    .llist li:last-child { border-bottom: none; }
+    .lcta {
+      margin-top: 2rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-family: var(--m);
+      font-size: .75rem;
+      color: var(--muted);
+      letter-spacing: .2em;
+    }
+    .lcta span { color: var(--green); }
+
+    /* ── PROCESS ── */
+    .steps { display: flex; flex-direction: column; gap: 1px; }
+    .step {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 1px;
+      background: var(--border);
+    }
+    .step-n {
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', monospace;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--border);
+      padding: 1.5rem;
+      transition: background .3s, color .3s;
+    }
+    .step:hover .step-n { background: var(--green); color: var(--black); }
+    .step-b {
+      background: var(--panel);
+      padding: 1.5rem 2rem;
+    }
+    .step-h {
+      font-family: 'Orbitron', monospace;
+      font-size: .82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: .25rem;
+    }
+    .step-p { font-size: .9rem; color: var(--muted); }
+
+    /* ── QUESTION ── */
+    .qblock {
+      border-left: 3px solid var(--amber);
+      background: var(--panel);
+      padding: 2rem 2rem 2rem 2.5rem;
+      position: relative;
+    }
+    .qblock::before {
+      content: '?';
+      position: absolute;
+      top: 50%; left: -1.5rem;
+      transform: translateY(-50%);
+      width: 3rem; height: 3rem;
+      background: var(--amber);
+      color: var(--black);
+      font-family: 'Orbitron', monospace;
+      font-size: 1.1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qlabel {
+      font-family: var(--m);
+      font-size: .62rem;
+      letter-spacing: .4em;
+      color: var(--amber);
+      text-transform: uppercase;
+      margin-bottom: .45rem;
+    }
+    .qtext { font-size: 1.1rem; font-weight: 600; color: var(--white); line-height: 1.55; }
+
+    /* ── CTA SECTION ── */
+    .cta-sec {
+      text-align: center;
+      padding: 8rem 2rem;
+      position: relative;
+    }
+    .cta-bg {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(5rem, 15vw, 12rem);
+      font-weight: 900;
+      color: rgba(57,255,20,.025);
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      letter-spacing: .2em;
+    }
+    .cta-sec .sec-title { font-size: clamp(2rem, 5vw, 3.2rem); }
+    .cta-sec > div > p {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 480px;
+      margin: 0 auto 3rem;
+    }
+    .btns {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .btn-g {
+      display: inline-flex;
+      align-items: center;
+      gap: .6rem;
+      padding: 1.1rem 2.8rem;
+      background: var(--green);
+      color: var(--black);
+      font-family: 'Orbitron', monospace;
+      font-size: .72rem;
+      font-weight: 900;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: color .3s;
+    }
+    .btn-g::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--white);
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform .35s;
+    }
+    .btn-g:hover::before { transform: scaleX(1); }
+    .btn-g span { position: relative; }
+
+    .btn-o {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.1rem 2.8rem;
+      border: 1px solid var(--border);
+      color: var(--white);
+      font-family: 'Orbitron', monospace;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: border-color .3s;
+    }
+    .btn-o:hover { border-color: var(--muted); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--dark);
+      border-top: 1px solid var(--border);
+      padding: 2rem;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+    footer p {
+      font-family: var(--m);
+      font-size: .68rem;
+      color: var(--muted);
+      letter-spacing: .2em;
+    }
+    footer .g { color: var(--green); }
+
+    /* ── FIXED AMMO ── */
+    .ammo-fixed {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 100;
+      text-align: right;
+      pointer-events: none;
+    }
+    .ammo-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--amber);
+      opacity: .75;
+    }
+    .ammo-lbl {
+      font-family: var(--m);
+      font-size: .55rem;
+      letter-spacing: .3em;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    @media(max-width:600px){
+      .step { grid-template-columns: 60px 1fr; }
+      .loadout-wrap { padding: 2rem 1.25rem; }
+      .hero-stats { gap: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Background particle canvas -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- Ambient ammo counter -->
+<div class="ammo-fixed">
+  <div class="ammo-num" id="ammo-display">30 / 90</div>
+  <div class="ammo-lbl">AMMO</div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     HERO
+═══════════════════════════════════════ -->
+<section class="hero">
+  <canvas id="hud-canvas"></canvas>
+  <div class="hud-corner tl"></div>
+  <div class="hud-corner tr"></div>
+  <div class="hud-corner bl"></div>
+  <div class="hud-corner br"></div>
+
+  <div class="hero-content">
+    <div class="badge">FPS UI Designer — Upwork Proposal</div>
+    <h1 class="hero-title">
+      <span class="glitch" data-t="MUHAMMAD">MUHAMMAD</span><br>
+      <span class="g glitch" data-t="AWAIS">AWAIS</span>
+    </h1>
+    <p class="hero-sub" id="typewriter">&nbsp;</p>
+    <div class="hero-stats">
+      <div class="stat">
+        <span class="stat-n">7</span>
+        <span class="stat-l">Years Unity</span>
+      </div>
+      <div class="stat">
+        <span class="stat-n" style="animation:blink 1.6s infinite">20<span style="color:var(--green)">+</span></span>
+        <span class="stat-l">Shipped Titles</span>
+      </div>
+      <div class="stat">
+        <span class="stat-n">2</span>
+        <span class="stat-l">FPS Games Live</span>
+      </div>
+    </div>
+    <a href="#contact" class="cta-hero">
+      <span class="dot"></span>
+      <span>Start Mission</span>
+    </a>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     ABOUT
+═══════════════════════════════════════ -->
+<section id="about">
+  <div class="container">
+    <p class="eye reveal">// Operator Profile</p>
+    <h2 class="sec-title reveal">I Build HUDs That<br><span style="color:var(--green)">Survive the Firefight</span></h2>
+    <div class="divider reveal"></div>
+    <div class="card-grid">
+      <div class="tcard reveal">
+        <div class="tcard-label">The Brief</div>
+        <p>You're building an FPS in the vein of Sudden Attack and Counter-Strike — and you need menus, HUDs, kill feeds, and scoreboards that feel sharp and hold up under combat pressure.</p>
+      </div>
+      <div class="tcard reveal">
+        <div class="tcard-label">Why Me</div>
+        <p>7 years in Unity, 20+ shipped titles. I've built and designed full FPS game UIs in live products — Frontline Elite War and Sniper Hitman 3D are on the Play Store right now, both designed and implemented by me.</p>
+      </div>
+      <div class="tcard reveal">
+        <div class="tcard-label">My Edge</div>
+        <p>I design AND implement. You get Photon-ready Unity prefabs, not just Figma files. Your multiplayer HUD works out of the box — no extra dev needed on your end.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     PORTFOLIO
+═══════════════════════════════════════ -->
+<section id="portfolio" style="background:var(--dark);">
+  <div class="container">
+    <p class="eye reveal">// Active Deployments</p>
+    <h2 class="sec-title reveal">FPS Games I've Shipped</h2>
+    <div class="divider reveal"></div>
+    <div class="pgrid">
+
+      <!-- Frontline Elite War -->
+      <div class="pcard reveal">
+        <div class="pthumb" style="background:#060E06;">
+          <div class="live-tag">● LIVE</div>
+          <div class="ring" style="color:var(--green);">
+            <svg viewBox="0 0 44 44" fill="none">
+              <circle cx="22" cy="22" r="20" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="22" y1="4" x2="22" y2="40" stroke="currentColor"/>
+              <line x1="4" y1="22" x2="40" y2="22" stroke="currentColor"/>
+              <circle cx="22" cy="22" r="3" fill="currentColor"/>
+            </svg>
+          </div>
+        </div>
+        <div class="pbody">
+          <div class="gtag">FPS · Shooter · Mobile</div>
+          <div class="gtitle">Frontline Elite War</div>
+          <p class="gdesc">Full FPS title with full combat HUD — ammo counter, health bar, minimap, kill notifications, and a complete main menu system. Designed and built in Unity, end to end.</p>
+          <a class="glink" href="https://play.google.com/store/apps/details?id=com.lf.frontline.elite.war.free.apps" target="_blank">▸ View on Play Store</a>
+        </div>
+      </div>
+
+      <!-- Sniper Hitman 3D -->
+      <div class="pcard reveal">
+        <div class="pthumb" style="background:#0E0606;">
+          <div class="live-tag">● LIVE</div>
+          <div class="ring" style="color:var(--red);">
+            <svg viewBox="0 0 44 44" fill="none">
+              <path d="M22 4 L40 38 L4 38 Z" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="22" cy="28" r="5" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="22" y1="11" x2="22" y2="21" stroke="currentColor"/>
+            </svg>
+          </div>
+        </div>
+        <div class="pbody">
+          <div class="gtag">FPS · Sniper · Mobile</div>
+          <div class="gtitle">Real Sniper Hitman 3D</div>
+          <p class="gdesc">Sniper FPS with scope overlay UI, mission briefing screens, target lock system, and kill-cam sequences. Full UI system built and implemented in Unity.</p>
+          <a class="glink" href="https://play.google.com/store/apps/details?id=com.realsniper.hitman.contract.killer3d.fun.games" target="_blank">▸ View on Play Store</a>
+        </div>
+      </div>
+
+      <!-- Full portfolio -->
+      <div class="pcard reveal">
+        <div class="pthumb" style="background:#0A0A0E;">
+          <div class="live-tag">● LIVE</div>
+          <div class="ring" style="color:var(--amber);">
+            <svg viewBox="0 0 44 44" fill="none">
+              <rect x="6" y="13" width="32" height="20" rx="2" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="15" y="8" width="14" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="22" cy="23" r="5" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="22" y1="23" x2="31" y2="23" stroke="currentColor"/>
+            </svg>
+          </div>
+        </div>
+        <div class="pbody">
+          <div class="gtag">Action · Racing · Full Portfolio</div>
+          <div class="gtitle">+ 18 More Shipped Titles</div>
+          <p class="gdesc">Car stunts, offroad simulators, doctor sims — each with complete UI systems built in Unity. Every project shows clean menus, responsive HUDs, and tight implementation.</p>
+          <a class="glink" href="https://play.google.com/store/apps/details?id=com.car.parking.jam.offline.games.traffic.puzzle" target="_blank">▸ Browse Portfolio</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     PACKAGE
+═══════════════════════════════════════ -->
+<section id="package">
+  <div class="container">
+    <p class="eye reveal">// What You Get</p>
+    <h2 class="sec-title reveal">Complete Mission Package</h2>
+    <div class="divider reveal"></div>
+    <div class="loadout-wrap reveal">
+      <div class="litems">
+
+        <div class="litem primary">
+          <span class="lico">🎮</span>
+          <div class="lname">Core Build</div>
+          <ul class="llist">
+            <li>Main menu &amp; lobby screens</li>
+            <li>Combat HUD — health, armor, ammo, crosshair</li>
+            <li>Kill feed &amp; hit markers</li>
+            <li>Minimap / radar overlay</li>
+            <li>Scoreboard &amp; end-match screen</li>
+            <li>Settings &amp; pause menu</li>
+          </ul>
+        </div>
+
+        <div class="litem">
+          <span class="lico">⚡</span>
+          <div class="lname">Strategic Add-On</div>
+          <ul class="llist">
+            <li>Photon-ready Unity UI prefabs</li>
+            <li>Multiplayer sync — zero rework needed</li>
+            <li>Modular weapon loadout screen</li>
+            <li>Scalable for future game modes</li>
+          </ul>
+        </div>
+
+        <div class="litem">
+          <span class="lico">🛡️</span>
+          <div class="lname">30-Day Support</div>
+          <ul class="llist">
+            <li>Free bug fixes post-delivery</li>
+            <li>UI tuning after playtesting</li>
+            <li>One free design revision pass</li>
+            <li>Response within 24 hrs</li>
+          </ul>
+        </div>
+
+      </div>
+      <p class="lcta">THIS IS BUILT TO <span>SHIP</span> — NOT JUST TO CHECK A BOX</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     PROCESS
+═══════════════════════════════════════ -->
+<section id="process" style="background:var(--dark);">
+  <div class="container">
+    <p class="eye reveal">// Mission Briefing</p>
+    <h2 class="sec-title reveal">How We Execute</h2>
+    <div class="divider reveal"></div>
+    <div class="steps reveal">
+      <div class="step">
+        <div class="step-n">01</div>
+        <div class="step-b">
+          <div class="step-h">Reference Audit</div>
+          <p class="step-p">Study Sudden Attack / CS:GO HUDs. Define what works, what your game needs to feel distinct.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-n">02</div>
+        <div class="step-b">
+          <div class="step-h">Wireframes</div>
+          <p class="step-p">Low-fidelity layouts for every screen — you approve before a single pixel is coloured.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-n">03</div>
+        <div class="step-b">
+          <div class="step-h">High-Fidelity UI</div>
+          <p class="step-p">Full visual design in Figma — dark theme, military palette, sharp typographic system.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-n">04</div>
+        <div class="step-b">
+          <div class="step-h">Unity Implementation</div>
+          <p class="step-p">All screens built as Unity prefabs — interactive, wired, and Photon multiplayer-ready out of the box.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-n">05</div>
+        <div class="step-b">
+          <div class="step-h">Polish Pass</div>
+          <p class="step-p">Animations, screen transitions, sound hooks — the details that make players feel the quality.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     DISCOVERY QUESTION
+═══════════════════════════════════════ -->
+<section>
+  <div class="container" style="max-width:760px;">
+    <p class="eye reveal">// Intel Request</p>
+    <h2 class="sec-title reveal">One Question Before We Start</h2>
+    <div class="divider reveal"></div>
+    <div class="qblock reveal">
+      <div class="qlabel">Discovery</div>
+      <p class="qtext">Will the HUD need to adapt per weapon class — for example, a sniper scope overlay vs. an SMG crosshair — or will one universal layout cover all game modes?</p>
+    </div>
+    <p style="margin-top:1.5rem;color:var(--muted);font-size:.9rem;line-height:1.7;">
+      Your answer determines whether we design a single modular HUD or a dynamic system that swaps components per weapon. Both are doable — but the scope shifts. Knowing upfront saves a full revision round later.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     CTA
+═══════════════════════════════════════ -->
+<section id="contact" class="cta-sec">
+  <div class="cta-bg">FIRE</div>
+  <div style="position:relative;z-index:1;">
+    <p class="eye" style="text-align:center;">// Awaiting Your Command</p>
+    <h2 class="sec-title" style="text-align:center;">
+      Ready to Build Your<br><span style="color:var(--green)">FPS UI — Today</span>
+    </h2>
+    <p>Reply now and I'll send FPS UI samples from my live shooter games within the hour. Let's get your project scoped and moving.</p>
+    <div class="btns">
+      <a href="https://www.upwork.com" target="_blank" class="btn-g"><span>▸ Hire Me on Upwork</span></a>
+      <a href="https://play.google.com/store/apps/details?id=com.lf.frontline.elite.war.free.apps" target="_blank" class="btn-o">View Shooter Games</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════ -->
+<footer>
+  <p><span class="g">MUHAMMAD AWAIS</span> · Unity Game Developer · 7 Years · 20+ Shipped Titles · Pakistan</p>
+  <p style="margin-top:.5rem;opacity:.45;">Proposal for FPS UI Design Role · $15/hr · Timeline 1–3 months</p>
+</footer>
+
+<!-- ═══════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════ -->
+<script>
+/* ─── PARTICLES ─── */
+(function(){
+  const c = document.getElementById('bg-canvas');
+  const x = c.getContext('2d');
+  let W, H, pts = [];
+
+  function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; }
+  resize(); addEventListener('resize', resize);
+
+  function P(){
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.z = Math.random();
+    this.spd = .08 + this.z * .35;
+    this.r   = .2 + this.z * 1.4;
+    this.a   = .04 + this.z * .5;
+    const rv = Math.random();
+    this.col = rv > .92 ? '#39FF14' : rv > .82 ? '#FF3131' : '#1C2035';
+  }
+  P.prototype.step = function(){
+    this.y -= this.spd;
+    if(this.y < -4){ this.y = H + 4; this.x = Math.random() * W; }
+  };
+  P.prototype.draw = function(){
+    x.globalAlpha = this.a;
+    x.fillStyle   = this.col;
+    x.beginPath(); x.arc(this.x, this.y, this.r, 0, Math.PI*2); x.fill();
+    x.globalAlpha = 1;
+  };
+
+  for(let i=0;i<220;i++) pts.push(new P());
+
+  (function loop(){
+    x.clearRect(0,0,W,H);
+    pts.forEach(p=>{p.step();p.draw();});
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ─── HUD OVERLAY ─── */
+(function(){
+  const c = document.getElementById('hud-canvas');
+  const x = c.getContext('2d');
+  let W, H, t = 0;
+
+  function resize(){ W = c.width = c.offsetWidth; H = c.height = c.offsetHeight; }
+  resize(); addEventListener('resize', resize);
+
+  const GREEN = '#39FF14', RED = '#FF3131', AMBER = '#FFB347';
+  const MONO = '"Share Tech Mono", monospace';
+
+  function crosshair(cx,cy,pulse){
+    const g = 13 + pulse*4, l = 22;
+    x.strokeStyle = 'rgba(57,255,20,.85)';
+    x.lineWidth = 1.5;
+    x.shadowColor = GREEN; x.shadowBlur = 10;
+    [[cx,cy-g,cx,cy-g-l],[cx,cy+g,cx,cy+g+l],
+     [cx-g,cy,cx-g-l,cy],[cx+g,cy,cx+g+l,cy]].forEach(([ax,ay,bx,by])=>{
+      x.beginPath(); x.moveTo(ax,ay); x.lineTo(bx,by); x.stroke();
+    });
+    x.fillStyle = 'rgba(57,255,20,.9)';
+    x.beginPath(); x.arc(cx,cy,2,0,Math.PI*2); x.fill();
+    x.shadowBlur = 0;
+  }
+
+  function radar(){
+    const rx=84, ry=H-84, r=58, angle=(t*.022)%(Math.PI*2);
+    x.strokeStyle='rgba(57,255,20,.35)'; x.lineWidth=1;
+    for(let i=1;i<=3;i++){
+      x.beginPath(); x.arc(rx,ry,r*(i/3),0,Math.PI*2); x.stroke();
+    }
+    x.beginPath(); x.moveTo(rx-r,ry); x.lineTo(rx+r,ry); x.stroke();
+    x.beginPath(); x.moveTo(rx,ry-r); x.lineTo(rx,ry+r); x.stroke();
+    x.strokeStyle='rgba(57,255,20,.8)'; x.lineWidth=1.5;
+    x.beginPath(); x.moveTo(rx,ry);
+    x.lineTo(rx+Math.cos(angle)*r, ry+Math.sin(angle)*r); x.stroke();
+    const bx=rx+Math.cos(angle-.5)*r*.55, by=ry+Math.sin(angle-.5)*r*.55;
+    x.fillStyle=RED; x.beginPath(); x.arc(bx,by,3,0,Math.PI*2); x.fill();
+    x.fillStyle='rgba(57,255,20,.4)';
+    x.font=`7px ${MONO}`; x.fillText('RADAR',rx-16,ry+r+14);
+  }
+
+  function hpBar(){
+    const bx=22,by=H-46,bw=130,bh=9;
+    const hp=.72+Math.sin(t*.004)*.05;
+    x.fillStyle='rgba(0,0,0,.55)'; x.fillRect(bx,by,bw,bh);
+    const g=x.createLinearGradient(bx,0,bx+bw*hp,0);
+    g.addColorStop(0,GREEN); g.addColorStop(1,'#1A7A08');
+    x.fillStyle=g; x.fillRect(bx,by,bw*hp,bh);
+    x.strokeStyle='rgba(57,255,20,.3)'; x.lineWidth=1;
+    x.strokeRect(bx,by,bw,bh);
+    x.fillStyle='rgba(57,255,20,.65)';
+    x.font=`7px ${MONO}`; x.fillText('HP  '+Math.round(hp*100),bx,by-4);
+  }
+
+  function ammoHUD(){
+    x.textAlign='right';
+    x.fillStyle='rgba(255,179,71,.9)';
+    x.font=`bold 26px Orbitron,monospace`;
+    x.fillText('30',W-18,H-36);
+    x.fillStyle='rgba(255,179,71,.5)';
+    x.font=`10px Orbitron,monospace`;
+    x.fillText('/ 90',W-18,H-22);
+    x.fillStyle='rgba(255,179,71,.4)';
+    x.font=`7px ${MONO}`;
+    x.fillText('AK-47',W-18,H-50);
+    x.textAlign='left';
+  }
+
+  function corners(){
+    x.fillStyle='rgba(57,255,20,.45)';
+    x.font=`7px ${MONO}`;
+    x.fillText('FPS:   60',22,22);
+    x.fillText('PING:  14ms',22,33);
+    x.fillText('MAP:   DE_URBAN',22,44);
+    x.textAlign='right';
+    x.fillText('K/D:   18/3',W-22,22);
+    x.fillText('SCORE: 2400',W-22,33);
+    x.fillText('ROUND: 08/30',W-22,44);
+    x.textAlign='left';
+  }
+
+  (function loop(){
+    x.clearRect(0,0,W,H);
+    t++;
+    const p=Math.sin(t*.03);
+    crosshair(W/2,H/2,p);
+    radar();
+    hpBar();
+    ammoHUD();
+    corners();
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ─── TYPEWRITER ─── */
+(function(){
+  const el=document.getElementById('typewriter');
+  const lines=[
+    '> Unity Developer · FPS UI Specialist',
+    '> 7 Years · 20+ Shipped Titles',
+    '> Frontline Elite War · Sniper Hitman 3D',
+    '> Building your CS-style HUD — today.'
+  ];
+  let li=0,ci=0,del=false,wait=0;
+  function tick(){
+    if(wait>0){wait--;setTimeout(tick,50);return;}
+    const ln=lines[li];
+    if(!del){
+      el.textContent=ln.slice(0,++ci);
+      if(ci>=ln.length){del=true;wait=65;}
+    } else {
+      el.textContent=ln.slice(0,--ci);
+      if(ci<=0){del=false;li=(li+1)%lines.length;wait=12;}
+    }
+    setTimeout(tick,del?28:58);
+  }
+  tick();
+})();
+
+/* ─── 3D TILT ─── */
+document.querySelectorAll('.tcard,.pcard').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const dx=(e.clientX-r.left-r.width/2)/r.width*2;
+    const dy=(e.clientY-r.top-r.height/2)/r.height*2;
+    card.style.transform=`perspective(700px) rotateY(${dx*10}deg) rotateX(${-dy*10}deg) translateZ(12px)`;
+  });
+  card.addEventListener('mouseleave',()=>{ card.style.transform=''; });
+});
+
+/* ─── SCROLL REVEAL ─── */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target);} });
+},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* ─── AMMO COUNTER ─── */
+const ad=document.getElementById('ammo-display');
+addEventListener('scroll',()=>{
+  const ratio=scrollY/(document.body.scrollHeight-innerHeight);
+  const b=Math.max(0,Math.floor(30-ratio*30));
+  ad.textContent=`${b} / 90`;
+});
+</script>
+</body>
+</html>
